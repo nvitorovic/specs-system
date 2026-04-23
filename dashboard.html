@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lafa — Specs Dashboard</title>
+<script src="data.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #141210;
+    color: #e8e4df;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    padding: 32px 24px 64px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  h1 { font-size: 26px; font-weight: 700; color: #fff; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #FF5C00; margin-bottom: 14px; }
+  .meta { color: rgba(255,255,255,0.4); font-size: 13px; margin-top: 4px; margin-bottom: 28px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-box { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 16px 18px; }
+  .stat-box .slabel { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 6px; }
+  .stat-box .svalue { font-size: 28px; font-weight: 700; color: #FF5C00; line-height: 1; }
+  .stat-box .ssub { font-size: 12px; color: rgba(255,255,255,0.35); margin-top: 4px; }
+  .stat-box.red .svalue { color: #ff7070; }
+  .stat-box.green .svalue { color: #5de898; }
+
+  .card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 16px; padding: 22px 24px; margin-bottom: 16px; }
+  .card.highlight { border-color: rgba(255,92,0,0.3); }
+
+  .progress-wrap { margin: 12px 0 16px; }
+  .progress-label { font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .progress-track { height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #FF5C00; border-radius: 99px; transition: width 0.3s ease; }
+
+  .badge { display: inline-block; border-radius: 99px; padding: 2px 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; white-space: nowrap; }
+  .badge-red    { background: rgba(255,60,60,0.15);   color: #ff7070; border: 1px solid rgba(255,60,60,0.25); }
+  .badge-orange { background: rgba(255,92,0,0.15);    color: #FF5C00; border: 1px solid rgba(255,92,0,0.3); }
+  .badge-yellow { background: rgba(220,180,0,0.12);   color: #e0c040; border: 1px solid rgba(220,180,0,0.2); }
+  .badge-green  { background: rgba(60,200,100,0.1);   color: #5de898; border: 1px solid rgba(60,200,100,0.2); }
+  .badge-gray   { background: rgba(255,255,255,0.05); color: rgba(232,228,223,0.4); border: 1px solid rgba(255,255,255,0.09); }
+
+  .done-pill { display: inline-block; background: rgba(60,200,100,0.12); border: 1px solid rgba(60,200,100,0.25); color: #5de898; border-radius: 99px; padding: 4px 14px; font-size: 13px; font-weight: 600; }
+
+  .roadmap-meta { font-size: 12px; color: rgba(255,255,255,0.35); margin-bottom: 14px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .roadmap-list { list-style: none; margin: 8px 0 0; }
+  .roadmap-list li { padding: 5px 0; font-size: 13px; color: rgba(255,255,255,0.6); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .roadmap-list li:last-child { border-bottom: none; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  th { text-align: left; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.35); padding: 6px 10px 10px 0; }
+  td { padding: 8px 10px 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.8); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  .next-up { background: rgba(255,92,0,0.06); border: 1px solid rgba(255,92,0,0.18); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 14px; }
+  .next-up strong { color: #FF5C00; }
+
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .filter-btn { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 99px; padding: 5px 14px; font-size: 12px; color: rgba(232,228,223,0.5); cursor: pointer; transition: all 120ms ease; font-family: inherit; }
+  .filter-btn:hover { border-color: rgba(255,92,0,0.4); color: rgba(232,228,223,0.85); }
+  .filter-btn.active { background: rgba(255,92,0,0.12); border-color: rgba(255,92,0,0.4); color: #FF5C00; }
+
+  .section-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.25); margin: 28px 0 12px; }
+
+  @media (max-width: 600px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<script>
+const STATUS_BADGE = {
+  'not-started':     '<span class="badge badge-gray">Not started</span>',
+  'in-progress':     '<span class="badge badge-orange">In progress</span>',
+  'complete':        '<span class="badge badge-green">Complete</span>',
+  'not-implemented': '<span class="badge badge-red">Not implemented</span>',
+  'draft':           '<span class="badge badge-gray">Draft</span>',
+  'partial':         '<span class="badge badge-orange">Partial</span>',
+  'planned':         '<span class="badge badge-gray">Planned</span>',
+  'cancelled':       '<span class="badge badge-red">Cancelled</span>',
+  'unconfirmed':     '<span class="badge badge-gray">Unconfirmed</span>',
+  'confirmed':       '<span class="badge badge-orange">Confirmed</span>',
+  'fixed':           '<span class="badge badge-green">Fixed</span>',
+};
+
+const SEVERITY_BADGE = {
+  'critical': '<span class="badge badge-red">Critical</span>',
+  'high':     '<span class="badge badge-orange">High</span>',
+  'medium':   '<span class="badge badge-yellow">Medium</span>',
+  'low':      '<span class="badge badge-gray">Low</span>',
+};
+
+const FOR_BADGE = {
+  'claude-code': '<span class="badge badge-gray">claude-code</span>',
+  'nenad':       '<span class="badge badge-yellow">nenad</span>',
+};
+
+function badge(map, key) {
+  return map[key] || `<span class="badge badge-gray">${key}</span>`;
+}
+
+function progressBar(pct, label) {
+  return `
+    <div class="progress-wrap">
+      <div class="progress-label"><span>${label}</span><span>${pct}%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>`;
+}
+
+let activeFilter = 'all';
+
+function render(filter) {
+  activeFilter = filter || 'all';
+  const d = dashboardData;
+  let html = '';
+
+  // Header
+  html += `<h1>${d.meta.title}</h1><div class="meta">Generated: ${d.meta.generated}</div>`;
+
+  // Stat grid
+  const bugClass = d.meta.openBugs > 0 ? 'red' : 'green';
+  html += `
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="slabel">Milestones</div>
+        <div class="svalue">${d.meta.totalMilestones}</div>
+        <div class="ssub">defined</div>
+      </div>
+      <div class="stat-box">
+        <div class="slabel">Roadmaps</div>
+        <div class="svalue">${d.meta.totalRoadmaps}</div>
+        <div class="ssub">feature areas</div>
+      </div>
+      <div class="stat-box">
+        <div class="slabel">Specs</div>
+        <div class="svalue">${d.meta.totalSpecs}</div>
+        <div class="ssub">phases</div>
+      </div>
+      <div class="stat-box ${bugClass}">
+        <div class="slabel">Open Bugs</div>
+        <div class="svalue">${d.meta.openBugs}</div>
+        <div class="ssub">${d.meta.criticalBugs} critical</div>
+      </div>
+    </div>`;
+
+  // Milestones
+  html += `<div class="section-label">Milestones</div>`;
+  d.milestones.forEach(m => {
+    const dateBadge = m.date === 'TBD'
+      ? '<span class="badge badge-gray">TBD</span>'
+      : `<span class="badge badge-green">${m.date}</span>`;
+
+    const roadmapList = m.roadmaps.map(r => {
+      const rm = d.roadmaps.find(x => `ROADMAP-${x.id}.md` === r);
+      const frac = rm ? `${rm.completedPhases}/${rm.totalPhases}` : '—';
+      return `<li><span>${r.replace('.md','')}</span><span style="color:rgba(255,255,255,0.35);font-size:12px">${frac} phases</span></li>`;
+    }).join('');
+
+    let body = '';
+    if (m.status === 'complete') {
+      body = `<span class="done-pill">✅ Done</span>`;
+    } else {
+      body = progressBar(m.progressPct, `${m.completedPhases} of ${m.totalPhases} phases complete`);
+      body += `<ul class="roadmap-list">${roadmapList}</ul>`;
+    }
+
+    html += `
+      <div class="card highlight">
+        <h2>M${m.id} — ${m.name}</h2>
+        <div class="roadmap-meta">
+          ${dateBadge}
+          ${badge(STATUS_BADGE, m.status)}
+        </div>
+        ${body}
+      </div>`;
+  });
+
+  // Filter row
+  const filters = ['all', 'in-progress', 'not-started', 'complete', 'bugs'];
+  const filterLabels = { all: 'All', 'in-progress': 'In Progress', 'not-started': 'Not Started', complete: 'Complete', bugs: 'Bugs only' };
+  html += `<div class="filter-row">`;
+  filters.forEach(f => {
+    html += `<button class="filter-btn ${activeFilter === f ? 'active' : ''}" onclick="render('${f}')">${filterLabels[f]}</button>`;
+  });
+  html += `</div>`;
+
+  // Roadmaps
+  if (activeFilter !== 'bugs') {
+    html += `<div class="section-label">Roadmaps</div>`;
+    d.roadmaps.forEach(rm => {
+      const phases = activeFilter === 'all'
+        ? rm.phases
+        : rm.phases.filter(p => p.status === activeFilter);
+      if (activeFilter !== 'all' && phases.length === 0) return;
+
+      const phaseRows = phases.map(p => `
+        <tr>
+          <td style="color:rgba(255,255,255,0.4);width:48px">P${p.phase}</td>
+          <td>${p.scope}</td>
+          <td>${badge(FOR_BADGE, p.for)}</td>
+          <td>${badge(STATUS_BADGE, p.status)}</td>
+        </tr>`).join('');
+
+      const phasesBlock = rm.phases.length === 0
+        ? `<p style="color:rgba(255,255,255,0.3);font-size:13px">No phases defined yet</p>`
+        : `<table>
+            <thead><tr><th>#</th><th>Scope</th><th>Owner</th><th>Status</th></tr></thead>
+            <tbody>${phaseRows}</tbody>
+          </table>`;
+
+      const nextUpBlock = rm.nextPhase
+        ? `<div class="next-up"><strong>Next up · P${rm.nextPhase.phase}:</strong> ${rm.nextPhase.scope}</div>`
+        : '';
+
+      html += `
+        <div class="card" data-status="${rm.status}">
+          <h2>ROADMAP-${rm.id} — ${rm.title}</h2>
+          <div class="roadmap-meta">
+            <span>${badge(STATUS_BADGE, rm.status)}</span>
+            <span style="color:rgba(255,255,255,0.25)">${rm.milestone.replace('.md','')}</span>
+            <span style="color:rgba(255,255,255,0.25)">${rm.date}</span>
+          </div>
+          ${progressBar(rm.progressPct, `${rm.completedPhases} of ${rm.totalPhases} phases complete`)}
+          ${phasesBlock}
+          ${nextUpBlock}
+        </div>`;
+    });
+  }
+
+  // Bugs
+  if (activeFilter === 'all' || activeFilter === 'bugs') {
+    const openBugs = d.bugs.filter(b => b.status !== 'fixed');
+    if (d.bugs.length > 0) {
+      const severityCounts = ['critical','high','medium','low'].map(s => {
+        const n = openBugs.filter(b => b.severity === s).length;
+        return n > 0 ? `${n} ${s}` : null;
+      }).filter(Boolean).join(' · ');
+
+      const bugRows = d.bugs.map(b => `
+        <tr>
+          <td>${b.title}</td>
+          <td style="color:rgba(255,255,255,0.4);font-size:12px">${b.roadmap === 'none' ? '—' : b.roadmap.replace('.md','')}</td>
+          <td>${badge(SEVERITY_BADGE, b.severity)}</td>
+          <td>${badge(STATUS_BADGE, b.status)}</td>
+          <td style="color:rgba(255,255,255,0.35);font-size:12px">${b.discovered}</td>
+        </tr>`).join('');
+
+      html += `
+        <div class="section-label">Bugs</div>
+        <div class="card">
+          <h2>Open Bugs</h2>
+          <div class="roadmap-meta"><span>${openBugs.length} open${severityCounts ? ' · ' + severityCounts : ''}</span></div>
+          <table>
+            <thead><tr><th>Title</th><th>Roadmap</th><th>Severity</th><th>Status</th><th>Discovered</th></tr></thead>
+            <tbody>${bugRows}</tbody>
+          </table>
+        </div>`;
+    } else if (activeFilter === 'bugs') {
+      html += `
+        <div class="section-label">Bugs</div>
+        <div class="card">
+          <span class="done-pill">✅ No open bugs</span>
+        </div>`;
+    }
+  }
+
+  document.getElementById('root').innerHTML = html;
+}
+
+document.addEventListener('DOMContentLoaded', () => render('all'));
+</script>
+<div id="root"></div>
+</body>
+</html>
